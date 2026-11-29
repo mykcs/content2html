@@ -291,18 +291,16 @@ function detach(): void {
   document.removeEventListener("click", onControlsClick as EventListener);
 }
 
-// Round 16 fix v5 (2026-06-29): always register DOMContentLoaded listener
-// and ALSO call attach synchronously if document is already past loading.
-// The 2 paths handle both:
-// - module script runs while body is parsing (rare): DOMContentLoaded fires
-//   later, listener catches it
-// - module script runs after body is parsed (common): direct call works
-// In both cases, attach runs at most once per "trigger" because of
-// idempotent operations (addEventListener for click is the same target/handler
-// pair → deduped by browser; setProperty same value is no-op).
-document.addEventListener("DOMContentLoaded", attach, { once: true });
-if (document.readyState !== "loading") {
-  attach();
+// Fit reads layout tokens from the stylesheet. WebKit can run this module
+// before those tokens are available, even after DOMContentLoaded.
+function attachWhenStylesReady(): void {
+  if (document.readyState === "complete") {
+    attach();
+  } else {
+    window.addEventListener("load", attach, { once: true });
+  }
 }
-document.addEventListener("astro:page-load", attach);
+
+attachWhenStylesReady();
+document.addEventListener("astro:page-load", attachWhenStylesReady);
 document.addEventListener("astro:before-swap", detach);
