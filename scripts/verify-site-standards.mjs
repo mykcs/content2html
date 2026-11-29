@@ -243,7 +243,8 @@ try {
             await page.keyboard.press(linkTab);
             await page.waitForFunction(() => document.activeElement?.classList.contains('skip-link') && document.activeElement.getBoundingClientRect().top >= 0);
             assert.equal(await skip.getAttribute('href'), '#main');
-            await page.keyboard.press('Tab');
+            await page.keyboard.press('Enter');
+            await page.waitForFunction(() => document.activeElement?.id === 'main');
           }
           if (route.role === 'slide') await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.slide-page.active')).getPropertyValue('--slide-scale')) < 1);
           const measurements = [];
