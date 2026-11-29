@@ -238,10 +238,13 @@ try {
           await localImages(page);
           const skip = page.locator('.skip-link');
           if (await skip.count()) {
-            await page.keyboard.press('Tab');
+            // macOS WebKit uses Option+Tab to include links in keyboard navigation.
+            const linkTab = engine === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+            await page.keyboard.press(linkTab);
             await page.waitForFunction(() => document.activeElement?.classList.contains('skip-link') && document.activeElement.getBoundingClientRect().top >= 0);
             assert.equal(await skip.getAttribute('href'), '#main');
-            await page.keyboard.press('Tab');
+            await page.keyboard.press('Enter');
+            await page.waitForFunction(() => document.activeElement?.id === 'main');
           }
           if (route.role === 'slide') await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.slide-page.active')).getPropertyValue('--slide-scale')) < 1);
           const measurements = [];
