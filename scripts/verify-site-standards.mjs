@@ -197,9 +197,15 @@ function runPrint(route) {
     });
   });
 }
+const profiles = [
+  { name: 'desktop-chromium', engine: 'chromium', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
+  { name: 'tablet-webkit', engine: 'webkit', viewport: { width: 1376, height: 1032 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { name: 'phone-webkit', engine: 'webkit', viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+];
 try {
   for (const [engine, type] of Object.entries({ chromium, webkit })) {
-    const browser = await type.launch();
+    const browser = await type.launch(engine === 'chromium' && process.platform === 'darwin' ? { channel: 'chrome' } : {});
+    const engineProfiles = profiles.filter(profile => profile.engine === engine);
     try {
       for (const route of routes.filter(route => route.target)) {
         const page = await browser.newPage();
@@ -223,11 +229,13 @@ try {
           assertSurface(await readSurface(page));
         } finally { await page.close(); }
       }
-      for (const route of routes) for (const width of [1280, 440]) {
-        const context = await browser.newContext({ viewport: { width, height: 956 }, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block' });
+      for (const route of routes) for (const profile of engineProfiles) {
+        const { name, engine: _engine, ...device } = profile;
+        const { width, height } = device.viewport;
+        const context = await browser.newContext({ ...device, reducedMotion: 'reduce', colorScheme: 'light', serviceWorkers: 'block' });
         const page = await context.newPage();
         page.setDefaultTimeout(12000);
-        const key = `${engine}-${route.file.replace(/[^a-z0-9]+/gi, '-')}-${width}`;
+        const key = `${name}-${route.file.replace(/[^a-z0-9]+/gi, '-')}`;
         const pageErrors = [], localFailures = [], remoteFailures = [];
         page.on('pageerror', error => pageErrors.push(error.message));
         page.on('response', response => { if (response.status() >= 400) (response.url().startsWith(origin) ? localFailures : remoteFailures).push({ url: response.url(), status: response.status() }); });
@@ -246,7 +254,10 @@ try {
             await page.keyboard.press('Enter');
             await page.waitForFunction(() => document.activeElement?.id === 'main');
           }
-          if (route.role === 'slide') await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.slide-page.active')).getPropertyValue('--slide-scale')) < 1);
+          if (route.role === 'slide') await page.waitForFunction(() => {
+            const scale = Number(getComputedStyle(document.querySelector('.slide-page.active')).getPropertyValue('--slide-scale'));
+            return scale > 0 && scale <= 1;
+          });
           const measurements = [];
           const consumption = await consumerProofs(page, route.role);
           for (let index = 0; index < Math.max(route.slides, 1); index++) {
@@ -259,7 +270,7 @@ try {
             const measurement = await readSurface(page);
             assertSurface(measurement);
             assert.equal(measurement.dates.length, route.dates.length);
-            if (measurement.canvas) { assert.ok(measurement.canvas.rect.right <= width + 1); assert.ok(measurement.canvas.rect.bottom <= 957); }
+            if (measurement.canvas) { assert.ok(measurement.canvas.rect.right <= width + 1); assert.ok(measurement.canvas.rect.bottom <= height + 1); }
             measurements.push({ slide: route.slides ? index + 1 : null, ...measurement });
             await page.screenshot({ path: path.join(out, `${key}${route.slides ? `-slide-${String(index + 1).padStart(2, '0')}` : ''}.png`), fullPage: !route.slides });
           }
@@ -291,7 +302,7 @@ try {
             await page.waitForURL(origin + href);
           }
           assert.deepEqual(pageErrors, [], 'page script errors'); assert.deepEqual(localFailures, [], 'candidate asset failures');
-          rows.push({ engine, route: route.url, file: route.file, htmlSha256: route.sha256, width, height: 956,
+          rows.push({ engine, profile: name, route: route.url, file: route.file, htmlSha256: route.sha256, width, height, deviceScaleFactor: device.deviceScaleFactor, hasTouch: device.hasTouch,
             mode: route.target ? 'fallback-with-refresh-disabled (real navigation tested separately)' : 'unmodified built page', measurements, consumption, remoteFailures });
           console.log(`PASS ${engine} ${route.url} ${width}px ${route.slides ? `${route.slides} slides + print roles` : 'page'}`);
         } catch (error) {
@@ -301,11 +312,12 @@ try {
         } finally { await context.close(); }
       }
       // Exercise the standalone host fallback as an actual HTTP 404 response.
-      const missing = await browser.newPage({ viewport: { width: 440, height: 956 } });
+      const { name: fallbackName, engine: _fallbackEngine, ...fallbackDevice } = engineProfiles.at(-1);
+      const missing = await browser.newPage(fallbackDevice);
       try {
         assert.equal((await missing.goto(origin + BASE + '__standards_missing__/')).status(), 404);
         assertSurface(await readSurface(missing));
-        await missing.screenshot({ path: path.join(out, `${engine}-real-404-440.png`), fullPage: true });
+        await missing.screenshot({ path: path.join(out, `${fallbackName}-real-404.png`), fullPage: true });
       } finally { await missing.close(); }
     } finally { await browser.close(); }
   }
@@ -316,6 +328,6 @@ try {
   writeFileSync(path.join(out, 'measurements.json'), JSON.stringify({ source, standard: STANDARD, routes, rows, redirects, negativeFixtures, printRuns, failures }, null, 2) + '\n');
 }
 assert.deepEqual(failures, [], 'every candidate route and slide must pass');
-assert.equal(rows.length, routes.length * 4);
+assert.equal(rows.length, routes.length * profiles.length);
 assert.equal(printRuns.length, routes.filter(route => route.role === 'slide').length);
-console.log(`PASS ${routes.length} HTML, ${rows.length} route/engine/viewport renders, ${printRuns.length} real PDF print regressions`);
+console.log(`PASS ${routes.length} HTML, ${rows.length} route/device renders, ${printRuns.length} real PDF print regressions`);

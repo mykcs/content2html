@@ -91,7 +91,7 @@ npm run test:standards:browser
 
 源码/构建门禁验证单一 owner、合法变量、无独立文字/间距/宽度值、DateText 与窄原文边界、全部构建路由和独立404同步。负例包括“外壳接对了但正文另写字体”、未知token、非标准英文月份与带空格中文日期、伪造引用边界。
 
-浏览器入口在当前 `dist` 下启动 `/content2html/` 本地服务，检查 Chromium 与 WebKit 的1280×956和440×956视口；不把生产站 smoke 当作分支验收。全部页面及每张 slide 检查实际 computed 字体/字号/字重/行距、日期、溢出、文字裁切与本地图片，并保留截图。每条路由修改实际消费者引用的 font、size、leading、spacing、measure token，等待具体变化后恢复；宽度还必须改变真实元素矩形，不能只检查 CSS 声明。另有浏览器“正确外壳/错误正文”负例。
+浏览器入口在当前 `dist` 下启动 `/content2html/` 本地服务，按桌面 Chrome/Chromium 1440×900、横屏平板 WebKit 1376×1032 DPR2 触控及竖屏手机 WebKit 440×956 DPR3 触控分别检查；不把生产站 smoke 当作分支验收。全部页面及每张 slide 检查实际 computed 字体/字号/字重/行距、日期、溢出、文字裁切与本地图片，并保留截图。每条路由修改实际消费者引用的 font、size、leading、spacing、measure token，等待具体变化后恢复；宽度还必须改变真实元素矩形，不能只检查 CSS 声明。另有浏览器“正确外壳/错误正文”负例。
 
 交互包括键盘跳页、Home、Zoom/Fit、跳过导航与语言切换。根页面先检查未经修改的跳转；仅在标记清楚的 fallback fixture 中去掉 refresh 检查可读回退。未知地址还必须实际返回独立404内容。
 
