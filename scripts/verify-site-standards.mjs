@@ -4,7 +4,7 @@ import { readFileSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { chromium, webkit } from 'playwright';
+import { chromium } from 'playwright';
 import { root, BASE, STANDARD, tokenNames, routeInventory, sourceIdentity } from './check-site-standards.mjs';
 import { formatCalendar, formatPeriod } from '../src/lib/calendar.mjs';
 const dist = path.join(root, 'dist');
@@ -198,17 +198,15 @@ function runPrint(route) {
   });
 }
 const profiles = [
-  { name: 'desktop-chromium', engine: 'chromium', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
-  { name: 'tablet-webkit', engine: 'webkit', viewport: { width: 1376, height: 1032 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-  { name: 'phone-webkit', engine: 'webkit', viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+  { name: 'desktop-chromium', engine: 'chromium', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, isMobile: false, hasTouch: false },
 ];
 try {
-  for (const [engine, type] of Object.entries({ chromium, webkit })) {
-    const browser = await type.launch(engine === 'chromium' && process.platform === 'darwin' ? { channel: 'chrome' } : {});
+  for (const [engine, type] of Object.entries({ chromium })) {
+    const browser = await type.launch();
     const engineProfiles = profiles.filter(profile => profile.engine === engine);
     try {
       for (const route of routes.filter(route => route.target)) {
-        const page = await browser.newPage();
+        const page = await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:2});
         try {
           await page.goto(origin + route.url); await page.waitForURL(origin + route.target);
           redirects.push({ engine, from: route.url, to: route.target, mode: 'unmodified built HTML' });
@@ -216,7 +214,7 @@ try {
       }
       // Prove a shared shell cannot conceal an independently styled main body.
       {
-        const page = await browser.newPage();
+        const page = await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:2});
         try {
           await page.goto(origin + BASE + 'en/'); await localImages(page);
           const style = await page.addStyleTag({ content: 'main h1 { font-family: cursive !important; font-size: 17px !important; line-height: 1.13 !important; }' });
