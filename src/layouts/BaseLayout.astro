@@ -170,7 +170,7 @@ const iconUrl = `${baseUrl}/icons/translate.svg`;
           <span class="h-3.5 w-px bg-white/25" aria-hidden="true"></span>
           <img
             src="https://github.com/mykcs/content2html/actions/workflows/deploy.yml/badge.svg?branch=main&style=flat-square"
-            alt="build status"
+            alt={lang === "en" ? "Build status" : "构建状态"}
             class="h-3.5 -mr-1"
             loading="lazy"
             decoding="async"
@@ -179,6 +179,8 @@ const iconUrl = `${baseUrl}/icons/translate.svg`;
       )}
       <a
         href={switchUrl}
+        hreflang={targetLang}
+        lang={targetLang}
         data-astro-prefetch="false"
         class="lang-toggle flex items-center bg-gray-700 hover:bg-gray-600 text-white rounded-full p-2 transition-colors shadow-md"
         title={switchTitle}

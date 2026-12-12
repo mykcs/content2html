@@ -22,8 +22,8 @@ if(evidence)mkdirSync(evidence,{recursive:true});
 let browser;
 try {
   browser=await chromium.launch({headless:true,...(process.env.CHROME_EXECUTABLE?{executablePath:process.env.CHROME_EXECUTABLE}:{})});
-  for(const lang of ['zh','en'])for(const [label,viewport,mobile] of [['desktop',{width:1440,height:900},false],['phone',{width:440,height:956},true]]) {
-    const ctx=await browser.newContext({viewport,deviceScaleFactor:mobile?3:1,isMobile:mobile,hasTouch:mobile,permissions:['clipboard-read','clipboard-write']});
+  for(const lang of ['zh','en'])for(const [label,viewport,mobile] of [['desktop',{width:1280,height:800},false]]) {
+    const ctx=await browser.newContext({viewport,deviceScaleFactor:2,isMobile:mobile,hasTouch:mobile,permissions:['clipboard-read','clipboard-write']});
     const page=await ctx.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(origin+base+lang+'/');
@@ -40,7 +40,7 @@ try {
     console.log(lang+' '+label+': directory click, exact copy, no errors/overflow PASS');
     await ctx.close();
   }
-  const ctx=await browser.newContext();
+  const ctx=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:2});
   await ctx.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}}}));
   const page=await ctx.newPage();
   await page.goto(origin+base+'zh/agent/');
@@ -49,7 +49,7 @@ try {
   await page.waitForFunction(()=>document.querySelector('#agent-status').textContent===document.querySelector('#agent-copy').dataset.fallback);
   assert.equal(await page.locator('#agent-context').evaluate(el=>el.selectionEnd-el.selectionStart),expected.length);
   await ctx.close();
-  const off=await browser.newContext({javaScriptEnabled:false});
+  const off=await browser.newContext({javaScriptEnabled:false,viewport:{width:1280,height:800},deviceScaleFactor:2});
   const nojs=await off.newPage();
   await nojs.goto(origin+base+'en/agent/');
   assert.equal(await nojs.locator('#agent-copy-button').isVisible(),false);

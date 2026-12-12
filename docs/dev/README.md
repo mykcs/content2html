@@ -16,7 +16,7 @@ Dev explains how content2html is maintained and where executable/live owners res
 | --- | --- |
 | Agent reading | Localized Agent page and src/lib/agent-reader.ts; scripts/check-agent-reader.mjs validates built reader files and source links. |
 | Design | [Site standards](../site-standards.md) and src/styles/tokens.css; verify actual consumer roles. |
-| Responsive | Desktop and Chrome 440×956, DPR3/touch emulation; retain slide, print and standalone fallback exceptions. |
+| Responsive | Record the desktop viewport first. For simulated checks use Chromium at 1280×800 CSS pixels, DPR 2. Follow the language switch in both directions. Verify its accessible language, matching route, slide navigation, print and standalone fallback. |
 | Expression | Wish and the actual article/slide source; preserve source provenance, dates, and scientific limitations. |
 | Engineering | npm ci, npm run build and the existing standards checks; keep current stack and lockfile. |
 | CI / publication | [LATEST](LATEST.md) and the existing GitHub Pages deploy workflow; distinguish local validation from actual published build. |
